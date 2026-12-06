@@ -1,0 +1,5 @@
+data/
+downloads/
+dl-state/
+.DS_Store
+*.bak

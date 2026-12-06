@@ -1,0 +1,37 @@
+services:
+  libretv:
+    image: bestzwei/libretv:2.24.0
+    container_name: libretv
+    user: "0:0"
+    restart: unless-stopped
+    ports:
+      - "8890:8080"
+    volumes:
+      - ./data:/data
+      - ./patches/server.js:/app/server.js:ro
+      - ./patches/page-96fca5bc7479358e.js:/app/.next/static/chunks/app/page-96fca5bc7479358e.js:ro
+      - ./patches/312-62a2c76103db1b7b.js:/app/.next/static/chunks/312-62a2c76103db1b7b.js:ro
+      - ./patches/354-b3280f4824273ae1.js:/app/.next/static/chunks/354-b3280f4824273ae1.js:ro
+    environment:
+      # 默认不设置初始密码，可在网页「设置 -> 访问密码保护」中手动设置/修改/清除
+      # 也可通过环境变量显式指定：PASSWORD=your-password
+      - COOKIE_SECURE=false
+      - LIVE_ALLOW_PRIVATE=1
+      - DEFAULT_RECOMMEND_SOURCE=douban
+      - REQUEST_TIMEOUT=10000
+      - MAX_RETRIES=1
+
+  libretv-downloader:
+    build: ./downloader
+    container_name: libretv-downloader
+    restart: unless-stopped
+    ports:
+      - "8892:8892"
+    volumes:
+      - ./downloads:/downloads
+      - ./dl-state:/state
+    environment:
+      - PORT=8892
+      - DOWNLOAD_DIR=/downloads
+      - STATE_FILE=/state/tasks.json
+      - MAX_WORKERS=2
