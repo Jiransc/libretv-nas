@@ -1,4 +1,4 @@
-# LibreTV-Custom (2.24.0 增强定制版)
+# LibreTV-NAS (2.24.0 增强定制版)
 
 基于 [LibreTV-Next](https://github.com/bestZwei/LibreTV-Next) `v2.24.0` 的轻量增强补丁与后台离线下载扩展，支持**零镜像重构建、直接通过 `docker-compose.yml` 挂载补丁运行**。
 
@@ -23,8 +23,8 @@
 ## 🚀 快速部署
 
 ```bash
-git clone <your-repo-url>
-cd libretv-custom
+git clone https://github.com/Jiransc/libretv-nas.git
+cd libretv-nas
 docker compose up -d --build
 ```
 
