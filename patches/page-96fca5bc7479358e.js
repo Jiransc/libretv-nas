@@ -86,6 +86,20 @@ let ADULT_TAGS=[
   {label:"欧美精品",url:"https://slapibf.com/api.php/provide/vod?ac=videolist&t=30",srcKey:"slzy",srcName:"森林资源(18+)"},
   {label:"🌐 黄果AI官网",type:"huangguo",url:"https://huangguoai.com/api/videos/category/ai-duanju?size=24&sort=hot"}
 ];
+class TabErrorBoundary extends r.Component{
+  constructor(e){super(e);this.state={hasError:!1,errMsg:""};}
+  static getDerivedStateFromError(e){return{hasError:!0,errMsg:e&&e.message?e.message:"渲染异常"};}
+  componentDidCatch(e){console.error("[LibreTV Tab Error]",e);}
+  render(){
+    if(this.state.hasError){
+      return(0,n.jsxs)("div",{className:"text-center py-8 border border-dashed border-line rounded-xl",children:[
+        (0,n.jsx)("p",{className:"text-sm text-faint mb-2",children:"该板块加载异常："+this.state.errMsg}),
+        (0,n.jsx)("button",{type:"button",className:"btn-ghost btn-sm",onClick:()=>this.setState({hasError:!1,errMsg:""}),children:"点击重试"})
+      ]});
+    }
+    return this.props.children;
+  }
+}
 function R(e){
   let{onPick:t}=e,
   doubanEnabled=(0,x.CU)(e=>e.doubanEnabled),
@@ -123,13 +137,15 @@ function R(e){
         showAdult&&(0,n.jsx)(U,{active:"adult"===m,onClick:()=>setM("adult"),children:"🔞 成人专区"})
       ]})
     }),
-    "movie"===m?(0,n.jsx)(VodCategory,{key:"movie",onPick:t,type:"movie"}):
-    "tv"===m?(0,n.jsx)(VodCategory,{key:"tv",onPick:t,type:"tv"}):
-    "duanju"===m?(0,n.jsx)(VodDuanju,{key:"duanju",onPick:t}):
-    "trends"===m?(0,n.jsx)(VodViralTrends,{key:"trends",onPick:t}):
-    "platform"===m?(0,n.jsx)(VodPlatform,{key:"platform",onPick:t}):
-    "adult"===m&&showAdult?(0,n.jsx)(VodAdult,{key:"adult",onPick:t}):
-    (0,n.jsx)(_,{key:"bangumi",onPick:t})
+    (0,n.jsx)(TabErrorBoundary,{children:
+      "movie"===m?(0,n.jsx)(VodCategory,{key:"movie",onPick:t,type:"movie"}):
+      "tv"===m?(0,n.jsx)(VodCategory,{key:"tv",onPick:t,type:"tv"}):
+      "duanju"===m?(0,n.jsx)(VodDuanju,{key:"duanju",onPick:t}):
+      "trends"===m?(0,n.jsx)(VodViralTrends,{key:"trends",onPick:t}):
+      "platform"===m?(0,n.jsx)(VodPlatform,{key:"platform",onPick:t}):
+      "adult"===m&&showAdult?(0,n.jsx)(VodAdult,{key:"adult",onPick:t}):
+      (0,n.jsx)(_,{key:"bangumi",onPick:t})
+    },m)
   ]});
 }
 function useInfiniteSentinel(ref,query,deps){
@@ -976,33 +992,37 @@ function VodPlatform(e){
     queryKey:["platform-hot-inf",id],
     initialPageParam:0,
     queryFn:async({pageParam,signal})=>{
+      let tag=PLATFORM_TAGS.find(x=>x.id===id)||PLATFORM_TAGS[0];
       try{
-        if("hot"===curTag.type){
-          return await m.FH.hotList(curTag.id,signal);
-        }else{
-          return await m.FH.douban("movie",curTag.query,pageParam,24,signal);
-        }
+        let res="hot"===tag.type
+          ?await m.FH.hotList(tag.id,signal)
+          :await m.FH.douban("movie",tag.query,pageParam,24,signal);
+        return res&&Array.isArray(res.items)?res:{items:[]};
       }catch(err){
         console.warn("VodPlatform fetch error:",err);
         if(0===pageParam){
-          try{return await m.FH.douban("movie","热门",0,24,signal);}catch(e){}
+          try{
+            let fb=await m.FH.douban("movie","热门",0,24,signal);
+            return fb&&Array.isArray(fb.items)?fb:{items:[]};
+          }catch(e){}
         }
         return{items:[]};
       }
     },
     getNextPageParam:(lastPage,allPages,lastParam)=>{
-      if("hot"===curTag.type)return void 0;
-      let items=lastPage.items||[];
+      let tag=PLATFORM_TAGS.find(x=>x.id===id)||PLATFORM_TAGS[0];
+      if("hot"===tag.type)return void 0;
+      let items=(lastPage&&lastPage.items)||[];
       if(0===items.length)return void 0;
-      let seen=new Set(allPages.slice(0,-1).flatMap(p=>(p.items||[]).map(x=>x.id)));
-      return items.some(x=>!seen.has(x.id))?lastParam+24:void 0;
+      let seen=new Set(allPages.slice(0,-1).flatMap(p=>((p&&p.items)||[]).map(x=>x&&x.id).filter(Boolean)));
+      return items.some(x=>x&&x.id&&!seen.has(x.id))?lastParam+24:void 0;
     },
     retry:1
   },u,void 0),
   items=(0,r.useMemo)(()=>{
     let pages=(queryResult.data&&queryResult.data.pages)||[];
     let seen=new Set();
-    return pages.flatMap(p=>p.items||[]).filter(x=>!seen.has(x.id)&&(seen.add(x.id),!0));
+    return pages.flatMap(p=>(p&&p.items)||[]).filter(x=>x&&x.id&&!seen.has(x.id)&&(seen.add(x.id),!0));
   },[queryResult.data]);
 
   useInfiniteSentinel(sentinelRef,queryResult,[id]);
